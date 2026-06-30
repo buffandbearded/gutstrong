@@ -1,0 +1,144 @@
+body {
+    background-color: #f8f9fa;
+}
+
+.navbar-brand {
+    font-size: 1.3rem;
+    letter-spacing: 0.5px;
+}
+
+.btn-dark {
+    background-color: #1a1a2e;
+    border-color: #1a1a2e;
+}
+
+.btn-dark:hover {
+    background-color: #16213e;
+}
+
+.card {
+    border: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    border-radius: 12px;
+}
+
+.activity-card {
+    display: block;
+    cursor: pointer;
+}
+
+.activity-card input[type=radio] {
+    display: none;
+}
+
+.activity-card .card:hover {
+    border-color: #1a1a2e !important;
+    background-color: #f0f0f0;
+}
+
+.selected-card {
+    border-color: #1a1a2e !important;
+    background-color: #f8f8ff !important;
+}
+
+.step {
+    animation: fadeSlide 0.3s ease;
+}
+
+@keyframes fadeSlide {
+    from {
+        opacity: 0;
+        transform: translateX(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%       { transform: translateX(-8px); }
+    40%       { transform: translateX(8px); }
+    60%       { transform: translateX(-5px); }
+    80%       { transform: translateX(5px); }
+}
+
+.field-error {
+    animation: shake 0.4s ease;
+    border-color: #dc3545 !important;
+    background-color: #fff8f8 !important;
+}
+
+.error-msg {
+    color: #dc3545;
+    font-size: 0.78rem;
+    margin-top: 4px;
+    display: none;
+}
+
+.error-msg.visible {
+    display: block;
+}
+
+/* Progress page — stat cards */
+.stat-number {
+    font-size: 2.2rem;
+    font-weight: 600;
+    color: #1a1a2e;
+    line-height: 1;
+    margin-bottom: 4px;
+}
+
+.stat-label {
+    font-size: 0.78rem;
+    color: #868e96;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Chart card headers */
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chart-title {
+    font-weight: 500;
+    font-size: 0.95rem;
+    color: #1a1a2e;
+}
+
+.chart-legend {
+    font-size: 0.78rem;
+    color: #868e96;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.legend-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+/* Tiny button variant for exercise tabs */
+.btn-xs {
+    padding: 2px 10px;
+    font-size: 0.75rem;
+    border-radius: 20px;
+}
+
+/* Log page exercise rows */
+.exercise-row {
+    transition: box-shadow 0.15s ease;
+}
+
+.exercise-row:focus-within {
+    box-shadow: 0 0 0 2px rgba(26,26,46,0.15);
+}

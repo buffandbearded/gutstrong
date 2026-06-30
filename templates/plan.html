@@ -1,0 +1,55 @@
+{% extends "layout.html" %}
+
+{% block title %}My Plan{% endblock %}
+
+{% block main %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-0">Your Weekly Plan</h2>
+        <p class="text-muted mb-0">
+            Goal: <strong>{{ goal_label }}</strong> &nbsp;·&nbsp;
+            Week of <strong>{{ week_start }}</strong>
+            {% if is_flare_plan %}
+                &nbsp;·&nbsp; <span class="badge bg-warning text-dark">Flare mode</span>
+            {% endif %}
+        </p>
+    </div>
+    <a href="/flare" class="btn btn-outline-warning btn-sm">⚡ Flare mode</a>
+</div>
+
+{% if not plan_days %}
+    <div class="alert alert-info">No plan found. <a href="/questionnaire">Redo your questionnaire</a> to generate one.</div>
+{% else %}
+
+<div class="row g-3">
+    {% for day in plan_days %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>{{ day.day_of_week }}</strong>
+                <span class="badge bg-dark">{{ day.focus }}</span>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for ex in day.exercises %}
+                <li class="list-group-item d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="fw-500">{{ ex.name }}</div>
+                        <small class="text-muted">{{ ex.muscle_group }}</small>
+                    </div>
+                    <span class="text-muted small text-end" style="min-width:80px">
+                        {{ ex.sets }} × {{ ex.reps }}<br>
+                        <span class="text-secondary" style="font-size:0.7rem">{{ ex.rest_seconds }}s rest</span>
+                    </span>
+                </li>
+                {% endfor %}
+            </ul>
+            <div class="card-footer text-end">
+                <a href="/log?day={{ day.day_of_week }}" class="btn btn-sm btn-dark">Log this session →</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% endif %}
+{% endblock %}

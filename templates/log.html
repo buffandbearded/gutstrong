@@ -1,0 +1,257 @@
+{% extends "layout.html" %}
+{% block title %}Log Workout{% endblock %}
+
+{% block main %}
+<div class="row justify-content-center">
+<div class="col-md-8">
+
+    <h2 class="mb-1">Log a workout</h2>
+    <p class="text-muted mb-4">
+        {% if day %}<strong>{{ day }}</strong> session{% else %}Quick log{% endif %}
+        — add as many exercises as you did.
+    </p>
+
+    <form method="post" id="log-form">
+
+        <!-- Exercise rows — each one gets an index so the backend can read them all -->
+        <div id="exercise-rows">
+            {% if suggested %}
+                {% for ex in suggested %}
+                <div class="exercise-row card mb-3 p-3" data-index="{{ loop.index0 }}">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="fw-500 text-dark">Exercise {{ loop.index }}</span>
+                        {% if not loop.first %}
+                        <button type="button" class="btn btn-sm btn-outline-danger remove-row">Remove</button>
+                        {% endif %}
+                    </div>
+                    <div class="mb-2">
+                        <select name="exercise_id_{{ loop.index0 }}" class="form-select" required>
+                            <option value="" disabled>Choose an exercise</option>
+                            {% for e in all_exercises %}
+                            <option value="{{ e.id }}" {% if e.id == ex.id %}selected{% endif %}>
+                                {{ e.name }} — {{ e.muscle_group }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <label class="form-label small text-muted mb-1">Sets</label>
+                            <input type="number" name="sets_done_{{ loop.index0 }}"
+                                   class="form-control" min="1" max="20"
+                                   value="{{ ex.sets }}" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small text-muted mb-1">Reps</label>
+                            <input type="number" name="reps_done_{{ loop.index0 }}"
+                                   class="form-control" min="1" max="100"
+                                   value="{{ ex.reps.split('-')[0] }}" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small text-muted mb-1">Weight (kg)</label>
+                            <input type="number" name="weight_kg_{{ loop.index0 }}"
+                                   class="form-control" min="0" max="500" step="0.5" value="0">
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <label class="form-label small text-muted mb-1">Effort (RPE)</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small">Easy</span>
+                            <input type="range" name="perceived_effort_{{ loop.index0 }}"
+                                   class="form-range flex-grow-1 rpe-slider" min="1" max="10" value="7">
+                            <span class="text-muted small">Max</span>
+                            <span class="badge bg-dark rpe-badge ms-1">7</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <!-- Empty starting row when not coming from the plan page -->
+                <div class="exercise-row card mb-3 p-3" data-index="0">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="fw-500 text-dark">Exercise 1</span>
+                    </div>
+                    <div class="mb-2">
+                        <select name="exercise_id_0" class="form-select" required>
+                            <option value="" disabled selected>Choose an exercise</option>
+                            {% for e in all_exercises %}
+                            <option value="{{ e.id }}">{{ e.name }} — {{ e.muscle_group }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <label class="form-label small text-muted mb-1">Sets</label>
+                            <input type="number" name="sets_done_0" class="form-control" min="1" max="20" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small text-muted mb-1">Reps</label>
+                            <input type="number" name="reps_done_0" class="form-control" min="1" max="100" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small text-muted mb-1">Weight (kg)</label>
+                            <input type="number" name="weight_kg_0" class="form-control" min="0" max="500" step="0.5" value="0">
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <label class="form-label small text-muted mb-1">Effort (RPE)</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small">Easy</span>
+                            <input type="range" name="perceived_effort_0" class="form-range flex-grow-1 rpe-slider" min="1" max="10" value="7">
+                            <span class="text-muted small">Max</span>
+                            <span class="badge bg-dark rpe-badge ms-1">7</span>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Add exercise button -->
+        <button type="button" class="btn btn-outline-dark w-100 mb-4" id="add-row">
+            + Add another exercise
+        </button>
+
+        <!-- Session-level fields — shared across all exercises -->
+        <div class="card p-3 mb-4">
+            <h6 class="mb-3">How was the session overall?</h6>
+
+            <div class="mb-3">
+                <label class="form-label">Gut feeling</label>
+                <div class="d-flex gap-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="gut_feeling" value="good" id="gut-good">
+                        <label class="form-check-label" for="gut-good">Good</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="gut_feeling" value="okay" id="gut-okay" checked>
+                        <label class="form-check-label" for="gut-okay">Okay</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="gut_feeling" value="rough" id="gut-rough">
+                        <label class="form-check-label" for="gut-rough">Rough</label>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <label class="form-label">Session notes <span class="text-muted small">— optional</span></label>
+                <textarea name="session_notes" class="form-control" rows="2"
+                          placeholder="e.g. felt strong today, had some cramping after set 2..."></textarea>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-dark flex-grow-1">Save session</button>
+            <a href="/" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+
+    </form>
+</div>
+</div>
+
+<!-- Hidden template row cloned when user clicks "Add another exercise" -->
+<template id="row-template">
+    <div class="exercise-row card mb-3 p-3">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <span class="fw-500 text-dark row-label">Exercise</span>
+            <button type="button" class="btn btn-sm btn-outline-danger remove-row">Remove</button>
+        </div>
+        <div class="mb-2">
+            <select class="form-select ex-select" required>
+                <option value="" disabled selected>Choose an exercise</option>
+                {% for e in all_exercises %}
+                <option value="{{ e.id }}">{{ e.name }} — {{ e.muscle_group }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="row g-2">
+            <div class="col-4">
+                <label class="form-label small text-muted mb-1">Sets</label>
+                <input type="number" class="form-control sets-input" min="1" max="20" required>
+            </div>
+            <div class="col-4">
+                <label class="form-label small text-muted mb-1">Reps</label>
+                <input type="number" class="form-control reps-input" min="1" max="100" required>
+            </div>
+            <div class="col-4">
+                <label class="form-label small text-muted mb-1">Weight (kg)</label>
+                <input type="number" class="form-control weight-input" min="0" max="500" step="0.5" value="0">
+            </div>
+        </div>
+        <div class="mt-2">
+            <label class="form-label small text-muted mb-1">Effort (RPE)</label>
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-muted small">Easy</span>
+                <input type="range" class="form-range flex-grow-1 rpe-slider" min="1" max="10" value="7">
+                <span class="text-muted small">Max</span>
+                <span class="badge bg-dark rpe-badge ms-1">7</span>
+            </div>
+        </div>
+    </div>
+</template>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Attach RPE slider label update to any slider in the page
+    function attachSlider(row) {
+        const slider = row.querySelector('.rpe-slider');
+        const badge  = row.querySelector('.rpe-badge');
+        if (slider && badge) {
+            slider.addEventListener('input', () => badge.textContent = slider.value);
+        }
+    }
+
+    // Set correct name attributes on a cloned row based on its index
+    function indexRow(row, idx) {
+        row.querySelector('.row-label').textContent = `Exercise ${idx + 1}`;
+        row.querySelector('.ex-select').name        = `exercise_id_${idx}`;
+        row.querySelector('.sets-input').name       = `sets_done_${idx}`;
+        row.querySelector('.reps-input').name       = `reps_done_${idx}`;
+        row.querySelector('.weight-input').name     = `weight_kg_${idx}`;
+        row.querySelector('.rpe-slider').name       = `perceived_effort_${idx}`;
+    }
+
+    // Re-index all rows after one gets removed so the names stay sequential
+    function reindexAll() {
+        document.querySelectorAll('.exercise-row').forEach((row, idx) => {
+            row.dataset.index = idx;
+            // Update the label
+            const label = row.querySelector('.row-label');
+            if (label) label.textContent = `Exercise ${idx + 1}`;
+            // Update all name attributes
+            const sel = row.querySelector('select');
+            if (sel) sel.name = `exercise_id_${idx}`;
+            const inputs = row.querySelectorAll('input[type=number]');
+            if (inputs[0]) inputs[0].name = `sets_done_${idx}`;
+            if (inputs[1]) inputs[1].name = `reps_done_${idx}`;
+            if (inputs[2]) inputs[2].name = `weight_kg_${idx}`;
+            const range = row.querySelector('input[type=range]');
+            if (range) range.name = `perceived_effort_${idx}`;
+        });
+    }
+
+    // Wire up sliders on page load for any rows already rendered by Jinja
+    document.querySelectorAll('.exercise-row').forEach(row => attachSlider(row));
+
+    // Remove row button — delegated to the container so it works for cloned rows too
+    document.getElementById('exercise-rows').addEventListener('click', e => {
+        if (e.target.classList.contains('remove-row')) {
+            e.target.closest('.exercise-row').remove();
+            reindexAll();
+        }
+    });
+
+    // Clone the template row and append it
+    document.getElementById('add-row').addEventListener('click', () => {
+        const rows = document.querySelectorAll('.exercise-row');
+        const idx  = rows.length;
+        const tmpl = document.getElementById('row-template');
+        const clone = tmpl.content.cloneNode(true).querySelector('.exercise-row');
+        indexRow(clone, idx);
+        attachSlider(clone);
+        document.getElementById('exercise-rows').appendChild(clone);
+    });
+</script>
+{% endblock %}

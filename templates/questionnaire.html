@@ -1,0 +1,476 @@
+{% extends "layout.html" %}
+
+{% block title %}Setup{% endblock %}
+
+{% block main %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+
+        <h2 class="mb-1">Let's build your plan</h2>
+        <p class="text-muted mb-4">6 quick questions so we can tailor everything to your body and your Crohn's.</p>
+
+        <!-- Progress bar -->
+        <div class="progress mb-4" style="height: 6px;">
+            <div class="progress-bar bg-dark" id="progress-bar" style="width: 16.6%"></div>
+        </div>
+        <p class="text-muted small mb-4" id="step-label">Step 1 of 6</p>
+
+        <form method="post" id="onboarding-form">
+
+            <!-- ── STEP 1: Body stats ── -->
+            <div class="step" id="step-1">
+                <h5 class="mb-3">About you</h5>
+
+                <div class="mb-3">
+                    <label class="form-label">Your name</label>
+                    <input type="text" name="name" class="form-control" placeholder="First name" required>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Age</label>
+                        <input type="number" name="age" class="form-control" min="13" max="99" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Sex</label>
+                        <select name="sex" class="form-select" required>
+                            <option value="" disabled selected>Select</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other / prefer not to say</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Height (cm)</label>
+                        <input type="number" name="height_cm" class="form-control" min="100" max="250" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Weight</label>
+                        <input type="number" name="weight_kg" class="form-control" id="weight-input" min="10" max="700" step="0.1" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Preferred units</label>
+                    <div class="d-flex gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="units" value="metric" id="units-metric" checked>
+                            <label class="form-check-label" for="units-metric">Metric (kg / cm)</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="units" value="imperial" id="units-imperial">
+                            <label class="form-check-label" for="units-imperial">Imperial (lbs / inches)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3" id="height-hint">
+                    <small class="text-muted" id="units-hint">Enter height in cm and weight in kg</small>
+                </div>
+                </div>
+            </div>
+
+            <!-- ── STEP 2: Crohn's status ── -->
+            <div class="step d-none" id="step-2">
+                <h5 class="mb-3">Your Crohn's</h5>
+                <p class="text-muted small mb-3">This helps us keep every workout safe and realistic for your body right now.</p>
+
+                <div class="mb-3">
+                    <label class="form-label">Year of diagnosis</label>
+                    <input type="number" name="diagnosis_year" class="form-control" min="1970" max="2026" placeholder="e.g. 2015">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">How are you feeling right now?</label>
+                    <select name="current_status" class="form-select" required>
+                        <option value="" disabled selected>Select your current status</option>
+                        <option value="remission">In remission — feeling good</option>
+                        <option value="mild">Mild symptoms — manageable</option>
+                        <option value="moderate">Moderate flare — struggling some days</option>
+                        <option value="severe">Severe flare — very limited</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Have you had any bowel surgery?</label>
+                    <div class="d-flex gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="had_surgery" value="1" id="surg-yes">
+                            <label class="form-check-label" for="surg-yes">Yes</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="had_surgery" value="0" id="surg-no" checked>
+                            <label class="form-check-label" for="surg-no">No</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Energy level on a typical day</label>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="text-muted small">Exhausted</span>
+                        <input type="range" name="energy_level" class="form-range flex-grow-1" min="1" max="5" value="3" id="energy-slider">
+                        <span class="text-muted small">Full energy</span>
+                    </div>
+                    <div class="text-center mt-1">
+                        <span class="badge bg-dark" id="energy-label">3 / 5</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── STEP 3: Activity level ── -->
+            <div class="step d-none" id="step-3">
+                <h5 class="mb-3">Your current activity level</h5>
+                <p class="text-muted small mb-3">Be honest — this isn't a test. We build from where you are now.</p>
+
+                <div class="activity-options">
+                    <label class="activity-card">
+                        <input type="radio" name="activity_level" value="sedentary" required>
+                        <div class="card p-3 mb-2">
+                            <strong>Sedentary</strong>
+                            <p class="text-muted small mb-0">Little or no exercise. Mostly sitting during the day.</p>
+                        </div>
+                    </label>
+                    <label class="activity-card">
+                        <input type="radio" name="activity_level" value="light">
+                        <div class="card p-3 mb-2">
+                            <strong>Lightly active</strong>
+                            <p class="text-muted small mb-0">Light exercise or walks 1–3 days a week.</p>
+                        </div>
+                    </label>
+                    <label class="activity-card">
+                        <input type="radio" name="activity_level" value="moderate">
+                        <div class="card p-3 mb-2">
+                            <strong>Moderately active</strong>
+                            <p class="text-muted small mb-0">Moderate exercise 3–5 days a week.</p>
+                        </div>
+                    </label>
+                    <label class="activity-card">
+                        <input type="radio" name="activity_level" value="athlete">
+                        <div class="card p-3 mb-2">
+                            <strong>Very active / athlete</strong>
+                            <p class="text-muted small mb-0">Hard training 6–7 days a week.</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- ── STEP 4: Goal ── -->
+            <div class="step d-none" id="step-4">
+                <h5 class="mb-3">What's your primary goal?</h5>
+
+                <div class="activity-options">
+                    <label class="activity-card">
+                        <input type="radio" name="goal" value="muscle" required>
+                        <div class="card p-3 mb-2">
+                            <strong>💪 Build muscle</strong>
+                            <p class="text-muted small mb-0">Gain lean mass. Hypertrophy-focused training.</p>
+                        </div>
+                    </label>
+                    <label class="activity-card">
+                        <input type="radio" name="goal" value="strength">
+                        <div class="card p-3 mb-2">
+                            <strong>🏋️ Build strength</strong>
+                            <p class="text-muted small mb-0">Get stronger. Lower reps, heavier weights, progressive overload.</p>
+                        </div>
+                    </label>
+                    <label class="activity-card">
+                        <input type="radio" name="goal" value="weight_loss">
+                        <div class="card p-3 mb-2">
+                            <strong>🔥 Lose weight</strong>
+                            <p class="text-muted small mb-0">Burn fat. Mix of cardio and resistance training.</p>
+                        </div>
+                    </label>
+                    <label class="activity-card">
+                        <input type="radio" name="goal" value="maintenance">
+                        <div class="card p-3 mb-2">
+                            <strong>🌿 Stay active</strong>
+                            <p class="text-muted small mb-0">Keep moving without overdoing it. Good for flare management.</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- ── STEP 5: Equipment + days ── -->
+            <div class="step d-none" id="step-5">
+                <h5 class="mb-3">Logistics</h5>
+
+                <div class="mb-4">
+                    <label class="form-label">How many days per week can you train?</label>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="text-muted small">1</span>
+                        <input type="range" name="days_per_week" class="form-range flex-grow-1" min="1" max="6" value="3" id="days-slider">
+                        <span class="text-muted small">6</span>
+                    </div>
+                    <div class="text-center mt-1">
+                        <span class="badge bg-dark" id="days-label">3 days / week</span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Equipment access</label>
+                    <div class="activity-options">
+                        <label class="activity-card">
+                            <input type="radio" name="equipment" value="gym" required>
+                            <div class="card p-3 mb-2">
+                                <strong>🏢 Full gym</strong>
+                                <p class="text-muted small mb-0">Barbells, machines, cables — the works.</p>
+                            </div>
+                        </label>
+                        <label class="activity-card">
+                            <input type="radio" name="equipment" value="home">
+                            <div class="card p-3 mb-2">
+                                <strong>🏠 Home / minimal</strong>
+                                <p class="text-muted small mb-0">Dumbbells, resistance bands, bodyweight.</p>
+                            </div>
+                        </label>
+                        <label class="activity-card">
+                            <input type="radio" name="equipment" value="none">
+                            <div class="card p-3 mb-2">
+                                <strong>🚫 No equipment</strong>
+                                <p class="text-muted small mb-0">Bodyweight only.</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── STEP 6: Flare preference ── -->
+            <div class="step d-none" id="step-6">
+                <h5 class="mb-3">When a flare hits...</h5>
+                <p class="text-muted small mb-3">Flares happen. Tell us how you want the app to respond when you report one.</p>
+
+                <div class="activity-options">
+                    <label class="activity-card">
+                        <input type="radio" name="flare_preference" value="pause" required>
+                        <div class="card p-3 mb-2">
+                            <strong>⏸️ Pause the plan</strong>
+                            <p class="text-muted small mb-0">Rest completely. Resume when you're ready.</p>
+                        </div>
+                    </label>
+                    <label class="activity-card">
+                        <input type="radio" name="flare_preference" value="gentle">
+                        <div class="card p-3 mb-2">
+                            <strong>🧘 Switch to gentle movement</strong>
+                            <p class="text-muted small mb-0">Light stretching and walking only. Keep the habit without the strain.</p>
+                        </div>
+                    </label>
+                    <label class="activity-card">
+                        <input type="radio" name="flare_preference" value="reduced">
+                        <div class="card p-3 mb-2">
+                            <strong>📉 Reduced intensity</strong>
+                            <p class="text-muted small mb-0">Same exercises, fewer sets, lighter weights. Stay in the routine.</p>
+                        </div>
+                    </label>
+                </div>
+
+                <div class="mt-4 p-3 bg-light rounded border">
+                    <p class="mb-0 small text-muted">✅ You're almost done. Clicking <strong>Generate my plan</strong> will create a personalised weekly workout programme based on everything you've told us.</p>
+                </div>
+            </div>
+
+            <!-- Navigation buttons -->
+            <div class="d-flex justify-content-between mt-4">
+                <button type="button" class="btn btn-outline-secondary" id="btn-back" style="display:none!important">← Back</button>
+                <button type="button" class="btn btn-dark ms-auto" id="btn-next">Next →</button>
+                <button type="submit" class="btn btn-success ms-auto d-none" id="btn-submit">Generate my plan ✓</button>
+            </div>
+
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const totalSteps = 6;
+    let current = 1;
+
+    const bar = document.getElementById('progress-bar');
+    const label = document.getElementById('step-label');
+    const btnBack = document.getElementById('btn-back');
+    const btnNext = document.getElementById('btn-next');
+    const btnSubmit = document.getElementById('btn-submit');
+
+    // Energy slider
+    const energySlider = document.getElementById('energy-slider');
+    const energyLabel = document.getElementById('energy-label');
+    energySlider.addEventListener('input', () => {
+        energyLabel.textContent = energySlider.value + ' / 5';
+    });
+
+    // Days slider
+    const daysSlider = document.getElementById('days-slider');
+    const daysLabel = document.getElementById('days-label');
+    daysSlider.addEventListener('input', () => {
+        daysLabel.textContent = daysSlider.value + ' days / week';
+    });
+
+    // Card highlight on selection
+    document.querySelectorAll('.activity-card input[type=radio]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            const group = radio.closest('.activity-options');
+            group.querySelectorAll('.card').forEach(c => c.classList.remove('border-dark', 'selected-card'));
+            radio.nextElementSibling.classList.add('border-dark', 'selected-card');
+            // Clear any radio group error when user picks one
+            const groupError = group.nextElementSibling;
+            if (groupError && groupError.classList.contains('error-msg')) {
+                groupError.classList.remove('visible');
+            }
+        });
+    });
+
+    // Clear field error on input
+    document.querySelectorAll('input, select').forEach(el => {
+        el.addEventListener('input', () => clearError(el));
+        el.addEventListener('change', () => clearError(el));
+    });
+
+    function clearError(el) {
+        el.classList.remove('field-error');
+        const msg = el.parentElement.querySelector('.error-msg');
+        if (msg) msg.classList.remove('visible');
+    }
+
+    function showError(el, message) {
+        el.classList.add('field-error');
+        // Remove then re-add to re-trigger shake animation
+        el.style.animation = 'none';
+        el.offsetHeight; // reflow
+        el.style.animation = '';
+
+        let msg = el.parentElement.querySelector('.error-msg');
+        if (!msg) {
+            msg = document.createElement('div');
+            msg.className = 'error-msg';
+            el.parentElement.appendChild(msg);
+        }
+        msg.textContent = message;
+        msg.classList.add('visible');
+    }
+
+    function showRadioError(optionsEl, message) {
+        // Shake all cards in the group
+        optionsEl.querySelectorAll('.card').forEach(card => {
+            card.classList.add('field-error');
+            card.style.animation = 'none';
+            card.offsetHeight;
+            card.style.animation = '';
+        });
+
+        let msg = optionsEl.nextElementSibling;
+        if (!msg || !msg.classList.contains('error-msg')) {
+            msg = document.createElement('div');
+            msg.className = 'error-msg';
+            optionsEl.after(msg);
+        }
+        msg.textContent = message;
+        msg.classList.add('visible');
+
+        // Clear card shake class after animation
+        setTimeout(() => {
+            optionsEl.querySelectorAll('.card').forEach(c => c.classList.remove('field-error'));
+        }, 450);
+    }
+
+    function validateStep(n) {
+        const step = document.getElementById('step-' + n);
+        let valid = true;
+
+        if (n === 1) {
+            const name = step.querySelector('[name=name]');
+            const age = step.querySelector('[name=age]');
+            const sex = step.querySelector('[name=sex]');
+            const height = step.querySelector('[name=height_cm]');
+            const weight = step.querySelector('[name=weight_kg]');
+
+            if (!name.value.trim()) { showError(name, 'This field is required.'); valid = false; }
+            if (!age.value) { showError(age, 'Please enter your age.'); valid = false; }
+            if (!sex.value) { showError(sex, 'Please select an option.'); valid = false; }
+            if (!height.value) { showError(height, 'Please enter your height.'); valid = false; }
+            if (!weight.value) { showError(weight, 'Please enter your weight.'); valid = false; }
+        }
+
+        if (n === 2) {
+            const status = step.querySelector('[name=current_status]');
+            if (!status.value) { showError(status, 'Please select your current status.'); valid = false; }
+        }
+
+        if (n === 3) {
+            const picked = step.querySelector('[name=activity_level]:checked');
+            if (!picked) { showRadioError(step.querySelector('.activity-options'), 'Please select one option.'); valid = false; }
+        }
+
+        if (n === 4) {
+            const picked = step.querySelector('[name=goal]:checked');
+            if (!picked) { showRadioError(step.querySelector('.activity-options'), 'Please select your goal.'); valid = false; }
+        }
+
+        if (n === 5) {
+            const picked = step.querySelector('[name=equipment]:checked');
+            if (!picked) { showRadioError(step.querySelector('.activity-options'), 'Please select your equipment access.'); valid = false; }
+        }
+
+        if (n === 6) {
+            const picked = step.querySelector('[name=flare_preference]:checked');
+            if (!picked) { showRadioError(step.querySelector('.activity-options'), 'Please select a flare preference.'); valid = false; }
+        }
+
+        return valid;
+    }
+
+    // Units toggle hint
+    document.querySelectorAll('[name=units]').forEach(r => {
+        r.addEventListener('change', () => {
+            const imperial = document.getElementById('units-imperial').checked;
+            document.getElementById('units-hint').textContent = imperial
+                ? 'Enter height in inches and weight in lbs'
+                : 'Enter height in cm and weight in kg';
+            document.querySelector('[name=height_cm]').placeholder = imperial ? 'e.g. 71' : 'e.g. 180';
+            document.querySelector('[name=weight_kg]').placeholder = imperial ? 'e.g. 185' : 'e.g. 80';
+        });
+    });
+
+    function showStep(n) {
+        const currentEl = document.getElementById('step-' + current);
+        if (currentEl && n !== current) {
+            currentEl.style.opacity = '0';
+            currentEl.style.transform = 'translateX(-18px)';
+            currentEl.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+            setTimeout(() => {
+                currentEl.classList.add('d-none');
+                currentEl.style.opacity = '';
+                currentEl.style.transform = '';
+                currentEl.style.transition = '';
+                const nextEl = document.getElementById('step-' + n);
+                nextEl.classList.remove('d-none');
+            }, 200);
+        } else {
+            document.querySelectorAll('.step').forEach(s => s.classList.add('d-none'));
+            document.getElementById('step-' + n).classList.remove('d-none');
+        }
+        bar.style.width = (n / totalSteps * 100) + '%';
+        label.textContent = 'Step ' + n + ' of ' + totalSteps;
+        btnBack.style.display = n > 1 ? 'inline-block' : 'none';
+        btnNext.classList.toggle('d-none', n === totalSteps);
+        btnSubmit.classList.toggle('d-none', n !== totalSteps);
+    }
+
+    btnNext.addEventListener('click', () => {
+        if (validateStep(current) && current < totalSteps) {
+            current++;
+            showStep(current);
+        }
+    });
+
+    btnBack.addEventListener('click', () => {
+        if (current > 1) { current--; showStep(current); }
+    });
+
+    // Validate step 6 before final submit
+    document.getElementById('onboarding-form').addEventListener('submit', (e) => {
+        if (!validateStep(6)) e.preventDefault();
+    });
+
+    showStep(1);
+</script>
+{% endblock %}

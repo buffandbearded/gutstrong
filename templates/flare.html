@@ -1,0 +1,92 @@
+{% extends "layout.html" %}
+{% block title %}Flare Mode{% endblock %}
+
+{% block main %}
+<div class="row justify-content-center">
+<div class="col-md-7">
+
+    <h2 class="mb-1">Flare-up mode</h2>
+    <p class="text-muted mb-4">Tell us how you're doing today and we'll adjust your plan accordingly.</p>
+
+    {% if in_flare %}
+    <div class="alert alert-warning d-flex align-items-start gap-3 mb-4">
+        <span style="font-size:1.5rem">⚡</span>
+        <div>
+            <strong>Flare mode is currently active.</strong>
+            <p class="mb-0 small">Your plan has been swapped to gentle movement. When you're feeling better, click below to return to your normal programme.</p>
+        </div>
+    </div>
+    <form method="post" action="/flare_end">
+        <button type="submit" class="btn btn-success w-100 mb-4">✅ I'm feeling better — resume my normal plan</button>
+    </form>
+    {% endif %}
+
+    <!-- Log a flare event -->
+    <div class="card mb-4">
+        <div class="card-header"><strong>Report a flare</strong></div>
+        <div class="card-body">
+            <form method="post">
+                <div class="mb-3">
+                    <label class="form-label">How severe is it?</label>
+                    <div class="d-flex gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="severity" value="1" id="sev-1" checked>
+                            <label class="form-check-label" for="sev-1">😕 Mild — manageable</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="severity" value="2" id="sev-2">
+                            <label class="form-check-label" for="sev-2">😣 Moderate — struggling</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="severity" value="3" id="sev-3">
+                            <label class="form-check-label" for="sev-3">🚨 Severe — very limited</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Notes <span class="text-muted small">— optional</span></label>
+                    <textarea name="notes" class="form-control" rows="2"
+                              placeholder="e.g. started after travel, pain level 6/10..."></textarea>
+                </div>
+
+                <div class="alert alert-light border small mb-3">
+                    Based on your preference set during onboarding, activating flare mode will
+                    <strong>{{ flare_preference_label }}</strong>.
+                    You can change this in your <a href="/profile">profile</a>.
+                </div>
+
+                <button type="submit" class="btn btn-warning w-100">⚡ Activate flare mode</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Recent flare history -->
+    {% if flare_history %}
+    <div class="card">
+        <div class="card-header"><strong>Flare history</strong></div>
+        <ul class="list-group list-group-flush">
+            {% for ev in flare_history %}
+            <li class="list-group-item d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="small">
+                        {{ ev.started_at }}
+                        {% if ev.ended_at %} → {{ ev.ended_at }}{% else %}<span class="text-warning"> — ongoing</span>{% endif %}
+                    </div>
+                    {% if ev.notes %}<div class="text-muted small">{{ ev.notes }}</div>{% endif %}
+                </div>
+                <span class="badge
+                    {% if ev.severity == 1 %}bg-secondary
+                    {% elif ev.severity == 2 %}bg-warning text-dark
+                    {% else %}bg-danger{% endif %}">
+                    {% if ev.severity == 1 %}Mild{% elif ev.severity == 2 %}Moderate{% else %}Severe{% endif %}
+                </span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+</div>
+</div>
+{% endblock %}

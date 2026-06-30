@@ -1,0 +1,6 @@
+workout.db
+flask_session/
+static/uploads/
+venv/
+__pycache__/
+*.pyc

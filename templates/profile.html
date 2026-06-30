@@ -1,0 +1,287 @@
+{% extends "layout.html" %}
+{% block title %}Profile{% endblock %}
+
+{% block main %}
+<div class="row justify-content-center">
+<div class="col-md-8">
+
+    <h2 class="mb-4">Your profile</h2>
+
+    <!-- Profile picture -->
+    <div class="card mb-4">
+        <div class="card-body d-flex align-items-center gap-4">
+            {% if p.profile_pic %}
+                <img src="/static/uploads/{{ p.profile_pic }}"
+                     style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid #1a1a2e">
+            {% else %}
+                <div style="width:80px;height:80px;border-radius:50%;background:#e9ecef;
+                            display:flex;align-items:center;justify-content:center;font-size:2rem">
+                    🧑
+                </div>
+            {% endif %}
+            <div>
+                <h5 class="mb-0">{{ p.name }}</h5>
+                <p class="text-muted mb-2">{{ p.goal | replace('_',' ') | title }} · {{ p.activity_level | title }}</p>
+                <form method="post" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
+                    <input type="hidden" name="action" value="upload_pic">
+                    <input type="file" name="profile_pic" class="form-control form-control-sm"
+                           accept="image/*" style="max-width:220px">
+                    <button type="submit" class="btn btn-sm btn-dark">Upload</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- General settings -->
+    <div class="card mb-4">
+        <div class="card-header"><strong>Personal details</strong></div>
+        <div class="card-body">
+        <form method="post" id="profile-form">
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Name</label>
+                    <input type="text" name="name" class="form-control" value="{{ p.name }}">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Age</label>
+                    <input type="number" name="age" class="form-control" value="{{ p.age }}">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Sex</label>
+                    <select name="sex" class="form-select">
+                        <option value="male" {% if p.sex == 'male' %}selected{% endif %}>Male</option>
+                        <option value="female" {% if p.sex == 'female' %}selected{% endif %}>Female</option>
+                        <option value="other" {% if p.sex == 'other' %}selected{% endif %}>Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Preferred units</label>
+                <div class="d-flex gap-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="units"
+                               value="metric" id="u-metric" {% if units == 'metric' %}checked{% endif %}>
+                        <label class="form-check-label" for="u-metric">Metric (kg / cm)</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="units"
+                               value="imperial" id="u-imperial" {% if units == 'imperial' %}checked{% endif %}>
+                        <label class="form-check-label" for="u-imperial">Imperial (lbs / inches)</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Height (<span class="unit-label">{{ height_unit }}</span>)</label>
+                    <input type="number" name="height" class="form-control"
+                           value="{{ display_height }}" step="0.1">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Weight (<span class="unit-label">{{ weight_unit }}</span>)</label>
+                    <input type="number" name="weight" class="form-control"
+                           value="{{ display_weight }}" step="0.1">
+                </div>
+            </div>
+
+            <hr class="my-3">
+            <h6 class="mb-3">Crohn's &amp; training</h6>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Current Crohn's status</label>
+                    <select name="current_status" class="form-select">
+                        <option value="remission" {% if p.current_status=='remission' %}selected{% endif %}>Remission — feeling good</option>
+                        <option value="mild" {% if p.current_status=='mild' %}selected{% endif %}>Mild symptoms</option>
+                        <option value="moderate" {% if p.current_status=='moderate' %}selected{% endif %}>Moderate flare</option>
+                        <option value="severe" {% if p.current_status=='severe' %}selected{% endif %}>Severe flare</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Activity level</label>
+                    <select name="activity_level" class="form-select">
+                        <option value="sedentary" {% if p.activity_level=='sedentary' %}selected{% endif %}>Sedentary</option>
+                        <option value="light" {% if p.activity_level=='light' %}selected{% endif %}>Lightly active</option>
+                        <option value="moderate" {% if p.activity_level=='moderate' %}selected{% endif %}>Moderately active</option>
+                        <option value="athlete" {% if p.activity_level=='athlete' %}selected{% endif %}>Very active</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Training days per week</label>
+                    <input type="number" name="days_per_week" class="form-control"
+                           min="1" max="6" value="{{ p.days_per_week }}">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Equipment access</label>
+                    <select name="equipment" class="form-select">
+                        <option value="gym" {% if p.equipment=='gym' %}selected{% endif %}>Full gym</option>
+                        <option value="home" {% if p.equipment=='home' %}selected{% endif %}>Home / minimal</option>
+                        <option value="none" {% if p.equipment=='none' %}selected{% endif %}>No equipment</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Flare-up preference</label>
+                <select name="flare_preference" class="form-select">
+                    <option value="pause" {% if p.flare_preference=='pause' %}selected{% endif %}>Pause the plan</option>
+                    <option value="gentle" {% if p.flare_preference=='gentle' %}selected{% endif %}>Switch to gentle movement</option>
+                    <option value="reduced" {% if p.flare_preference=='reduced' %}selected{% endif %}>Reduced intensity</option>
+                </select>
+            </div>
+
+            <hr class="my-3">
+            <h6 class="mb-3">Training goal</h6>
+
+            <div class="row g-2 mb-3" id="goal-options">
+                {% for val, label in [('muscle','💪 Build muscle'),('strength','🏋️ Build strength'),('weight_loss','🔥 Lose weight'),('maintenance','🌿 Stay active')] %}
+                <div class="col-6 col-md-3">
+                    <input type="radio" class="btn-check" name="goal" id="goal-{{ val }}"
+                           value="{{ val }}" {% if p.goal == val %}checked{% endif %}>
+                    <label class="btn btn-outline-dark w-100" for="goal-{{ val }}">{{ label }}</label>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div id="goal-change-warning" class="alert alert-warning d-none">
+                ⚠️ Changing your goal will replace your current plan.
+                <button type="button" class="btn btn-sm btn-warning ms-2" id="preview-btn">
+                    Preview new plan
+                </button>
+            </div>
+
+            <button type="submit" class="btn btn-dark w-100 mt-2">Save changes</button>
+        </form>
+        </div>
+    </div>
+
+    <!-- Password change -->
+    <div class="card mb-4">
+        <div class="card-header"><strong>Change password</strong></div>
+        <div class="card-body">
+        <form method="post">
+            <input type="hidden" name="action" value="change_password">
+            <div class="mb-3">
+                <label class="form-label">Current password</label>
+                <input type="password" name="current_password" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">New password</label>
+                <input type="password" name="new_password" class="form-control" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Confirm new password</label>
+                <input type="password" name="confirm_password" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-outline-dark">Update password</button>
+        </form>
+        </div>
+    </div>
+
+</div>
+</div>
+
+<!-- Plan comparison modal -->
+<div class="modal fade" id="planModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title">Plan comparison</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <h6 class="text-muted text-uppercase mb-3" style="font-size:0.75rem;letter-spacing:1px">Current plan</h6>
+                        <div id="current-plan-display">
+                            <div class="text-center text-muted py-4">Loading...</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted text-uppercase mb-3" style="font-size:0.75rem;letter-spacing:1px">New plan preview</h6>
+                        <div id="new-plan-display">
+                            <div class="text-center text-muted py-4">Loading...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Keep current plan</button>
+                <form method="post" action="/profile/confirm_plan" id="confirm-plan-form">
+                    <input type="hidden" name="goal" id="confirm-goal-input">
+                    <button type="submit" class="btn btn-dark">Confirm — switch to new plan</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const originalGoal = "{{ p.goal }}";
+
+    document.querySelectorAll('[name=goal]').forEach(r => {
+        r.addEventListener('change', () => {
+            const changed = r.value !== originalGoal;
+            document.getElementById('goal-change-warning').classList.toggle('d-none', !changed);
+        });
+    });
+
+    document.querySelectorAll('[name=units]').forEach(r => {
+        r.addEventListener('change', () => {
+            const imperial = document.getElementById('u-imperial').checked;
+            const labels = document.querySelectorAll('.unit-label');
+            labels[0].textContent = imperial ? 'inches' : 'cm';
+            labels[1].textContent = imperial ? 'lbs' : 'kg';
+        });
+    });
+
+    document.getElementById('preview-btn').addEventListener('click', async () => {
+        const newGoal = document.querySelector('[name=goal]:checked').value;
+        document.getElementById('confirm-goal-input').value = newGoal;
+
+        const modal = new bootstrap.Modal(document.getElementById('planModal'));
+        modal.show();
+
+        const formData = new FormData();
+        formData.append('goal', newGoal);
+        const [previewRes, currentRes] = await Promise.all([
+            fetch('/profile/preview_plan', { method: 'POST', body: formData }),
+            fetch('/api/current_plan')
+        ]);
+        const newPlan = await previewRes.json();
+        const currentPlan = await currentRes.json();
+
+        document.getElementById('current-plan-display').innerHTML = currentPlan.length
+            ? currentPlan.map(day => `
+                <div class="card mb-2">
+                    <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                        <strong>${day.day_of_week}</strong>
+                        <span class="badge bg-secondary">${day.focus}</span>
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        ${day.exercises.map(e => `<li class="list-group-item py-1 small">${e.name} <span class="text-muted">— ${e.sets}×${e.reps}</span></li>`).join('')}
+                    </ul>
+                </div>`).join('')
+            : '<p class="text-muted">No current plan.</p>';
+
+        document.getElementById('new-plan-display').innerHTML = newPlan.map(day => `
+            <div class="card mb-2 border-dark">
+                <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                    <strong>${day.day}</strong>
+                    <span class="badge bg-dark">${day.focus}</span>
+                </div>
+                <ul class="list-group list-group-flush">
+                    ${day.exercises.map(e => `<li class="list-group-item py-1 small">${e} <span class="text-muted">— ${day.sets}×${day.reps}</span></li>`).join('')}
+                </ul>
+            </div>`).join('');
+    });
+</script>
+{% endblock %}

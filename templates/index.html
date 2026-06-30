@@ -1,0 +1,137 @@
+{% extends "layout.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block main %}
+
+<!-- Greeting + streak -->
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <h2 class="mb-0">Hey, {{ profile.name }} 👋</h2>
+        <p class="text-muted mb-0">{{ today_name }} — let's get it done.</p>
+    </div>
+    <div class="text-end">
+        <div class="display-6 fw-bold">{{ streak }}</div>
+        <div class="text-muted small">day streak 🔥</div>
+    </div>
+</div>
+
+{% if is_flare_plan %}
+<div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
+    ⚡ <strong>Flare mode active.</strong> &nbsp;Your plan has been swapped to gentle movement.
+    <a href="/flare" class="ms-auto btn btn-sm btn-warning">Manage</a>
+</div>
+{% endif %}
+
+<!-- Today's workout -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <strong>Today's workout</strong>
+        {% if today_focus %}
+            <span class="badge bg-dark">{{ today_focus }}</span>
+        {% endif %}
+    </div>
+
+    {% if today_exercises %}
+    <ul class="list-group list-group-flush">
+        {% for ex in today_exercises %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+                <div>{{ ex.name }}</div>
+                <small class="text-muted">{{ ex.muscle_group }}</small>
+            </div>
+            <span class="text-muted small text-end">
+                {{ ex.sets }} × {{ ex.reps }}<br>
+                <span style="font-size:0.7rem">{{ ex.rest_seconds }}s rest</span>
+            </span>
+        </li>
+        {% endfor %}
+    </ul>
+    <div class="card-footer text-end">
+        <a href="/log?day={{ today_name }}" class="btn btn-dark">Log this session →</a>
+    </div>
+
+    {% else %}
+    <div class="card-body text-muted">
+        {% if today_name == "Sunday" %}
+            Rest day — recovery is part of the programme. 🧘
+        {% else %}
+            No workout scheduled for today. Enjoy the rest!
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Recent logs -->
+{% if recent_logs %}
+<h5 class="mb-3">Recent activity</h5>
+<div class="card">
+    <ul class="list-group list-group-flush">
+        {% for log in recent_logs %}
+        <li class="list-group-item d-flex justify-content-between align-items-start">
+            <div>
+                <div>{{ log.name }}</div>
+                <small class="text-muted">
+                    {{ log.sets_done }} sets × {{ log.reps_done }} reps
+                    {% if log.weight_kg and log.weight_kg > 0 %}
+                        · {{ log.weight_kg }} kg
+                    {% endif %}
+                </small>
+            </div>
+            <div class="text-end">
+                <span class="badge
+                    {% if log.gut_feeling == 'good' %}bg-success
+                    {% elif log.gut_feeling == 'okay' %}bg-secondary
+                    {% else %}bg-danger{% endif %}">
+                    {{ log.gut_feeling }}
+                </span>
+                <div class="text-muted" style="font-size:0.7rem">RPE {{ log.perceived_effort }}/10</div>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% else %}
+<p class="text-muted">No workouts logged yet. Hit <a href="/log">Log Workout</a> after your first session.</p>
+{% endif %}
+
+<!-- Weight log button -->
+<div class="mt-4 d-flex justify-content-end">
+    <button class="btn btn-outline-dark btn-sm" data-bs-toggle="modal" data-bs-target="#weightModal">
+        ⚖️ Log today's weight
+    </button>
+</div>
+
+<!-- Weight log modal -->
+<div class="modal fade" id="weightModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h6 class="modal-title">Log your weight</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="/log_weight">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Weight ({{ weight_unit }})</label>
+                        <input type="number" name="weight" class="form-control"
+                               step="0.1" min="10" max="700" placeholder="e.g. {{ display_weight }}" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Time of day</label>
+                        <select name="time_of_day" class="form-select">
+                            <option value="morning">Morning (fasted)</option>
+                            <option value="midday">Midday</option>
+                            <option value="evening">Evening</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="submit" class="btn btn-dark w-100">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

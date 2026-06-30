@@ -1,0 +1,393 @@
+{% extends "layout.html" %}
+{% block title %}Progress{% endblock %}
+
+{% block main %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">Progress</h2>
+    <span class="text-muted small">Weights in {{ weight_unit }}</span>
+</div>
+
+<!-- Summary stat cards -->
+<div class="row g-3 mb-5">
+    <div class="col-6 col-md-3">
+        <div class="card text-center py-4 px-2 h-100">
+            <div class="stat-number">{{ total_sessions }}</div>
+            <div class="stat-label">sessions logged</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-center py-4 px-2 h-100">
+            <div class="stat-number">{{ total_sets }}</div>
+            <div class="stat-label">total sets</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-center py-4 px-2 h-100">
+            <div class="stat-number">{{ good_gut_pct }}%</div>
+            <div class="stat-label">good gut sessions</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card text-center py-4 px-2 h-100">
+            <div class="stat-number">{{ top_exercises | length }}</div>
+            <div class="stat-label">exercises tracked</div>
+        </div>
+    </div>
+</div>
+
+{% if not total_sessions %}
+<div class="card p-4 text-center">
+    <p class="text-muted mb-0">No workout data yet. Log a few sessions and your charts will appear here.</p>
+</div>
+{% else %}
+
+<!-- Body weight over time -->
+{% if weight_data %}
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="chart-header mb-3">
+            <div class="chart-title">Body weight</div>
+            <div class="chart-legend">
+                <span class="legend-dot" style="background:#1a1a2e"></span> Morning
+                <span class="legend-dot ms-2" style="background:#6c757d"></span> Midday
+                <span class="legend-dot ms-2" style="background:#adb5bd"></span> Evening
+            </div>
+        </div>
+        <canvas id="weightChart"></canvas>
+    </div>
+</div>
+{% endif %}
+
+<!-- Strength progress -->
+{% if top_exercises %}
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="chart-header mb-3">
+            <div class="chart-title">Strength progress</div>
+            <div class="d-flex flex-wrap gap-1" id="exercise-tabs">
+                {% for ex in top_exercises %}
+                <button class="btn btn-xs {% if loop.first %}btn-dark{% else %}btn-outline-dark{% endif %} ex-tab-btn"
+                        data-ex="{{ ex.name }}">
+                    {{ ex.name }}
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+        <canvas id="strengthChart"></canvas>
+        <p class="text-muted mt-2 mb-0" style="font-size:0.78rem" id="strength-subtitle"></p>
+    </div>
+</div>
+{% endif %}
+
+<!-- Weekly volume -->
+{% if volume_data %}
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="chart-title mb-3">Weekly training volume</div>
+        <canvas id="volumeChart"></canvas>
+    </div>
+</div>
+{% endif %}
+
+<!-- Gut health timeline -->
+{% if gut_timeline %}
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="chart-header mb-3">
+            <div class="chart-title">Gut health during training</div>
+            <div class="chart-legend">
+                <span class="legend-dot" style="background:#198754"></span> Good
+                <span class="legend-dot ms-2" style="background:#6c757d"></span> Okay
+                <span class="legend-dot ms-2" style="background:#dc3545"></span> Rough
+            </div>
+        </div>
+        <canvas id="gutChart"></canvas>
+    </div>
+</div>
+{% endif %}
+
+{% if flare_events %}
+<p class="text-muted small text-center mb-4">
+    Red shaded areas on charts indicate logged flare periods.
+</p>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const weightData   = {{ weight_data | tojson }};
+const volumeData   = {{ volume_data | tojson }};
+const gutTimeline  = {{ gut_timeline | tojson }};
+const strengthData = {{ strength_progress | tojson }};
+const flareEvents  = {{ flare_events | tojson }};
+const weightUnit   = "{{ weight_unit }}";
+
+// Clean shared defaults
+Chart.defaults.font.family = 'system-ui, -apple-system, sans-serif';
+Chart.defaults.font.size   = 12;
+Chart.defaults.color       = '#868e96';
+
+// Shared tooltip style
+const tooltipDefaults = {
+    backgroundColor: '#1a1a2e',
+    titleColor: '#fff',
+    bodyColor: 'rgba(255,255,255,0.75)',
+    padding: 10,
+    cornerRadius: 6,
+    displayColors: false,
+};
+
+// Clean grid shared config
+const cleanGrid = {
+    x: { display: false },
+    y: {
+        grid: { color: 'rgba(0,0,0,0.04)', drawBorder: false },
+        border: { display: false },
+        ticks: { padding: 8 }
+    }
+};
+
+// Draws soft red bands over flare date ranges on any chart that has time-based x axis
+const flareBandsPlugin = {
+    id: 'flareBands',
+    beforeDraw(chart) {
+        if (!flareEvents.length) return;
+        const { ctx, chartArea, scales } = chart;
+        if (!scales.x) return;
+        flareEvents.forEach(ev => {
+            const x1 = scales.x.getPixelForValue(ev.started_at);
+            const x2 = ev.ended_at ? scales.x.getPixelForValue(ev.ended_at) : chartArea.right;
+            const alpha = ev.severity === 3 ? 0.12 : ev.severity === 2 ? 0.08 : 0.05;
+            ctx.save();
+            ctx.fillStyle = `rgba(220,53,69,${alpha})`;
+            ctx.fillRect(x1, chartArea.top, x2 - x1, chartArea.bottom - chartArea.top);
+            ctx.restore();
+        });
+    }
+};
+
+// ── Body weight chart ─────────────────────────────────────────────────────────
+if (weightData.length && document.getElementById('weightChart')) {
+    new Chart(document.getElementById('weightChart'), {
+        type: 'line',
+        data: {
+            labels: weightData.map(d => d.date),
+            datasets: [{
+                data: weightData.map(d => d.weight),
+                borderColor: '#1a1a2e',
+                borderWidth: 2,
+                backgroundColor: 'rgba(26,26,46,0.06)',
+                tension: 0.35,
+                fill: true,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                pointBackgroundColor: weightData.map(d =>
+                    d.time_of_day === 'morning' ? '#1a1a2e' :
+                    d.time_of_day === 'midday'  ? '#6c757d' : '#adb5bd'
+                ),
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    ...tooltipDefaults,
+                    callbacks: {
+                        title: ctx => ctx[0].label,
+                        label: ctx => `${ctx.parsed.y} ${weightUnit}`,
+                        afterLabel: ctx => `${weightData[ctx.dataIndex].time_of_day}`
+                    }
+                }
+            },
+            scales: {
+                x: cleanGrid.x,
+                y: { ...cleanGrid.y, title: { display: true, text: weightUnit, color: '#adb5bd' } }
+            }
+        },
+        plugins: [flareBandsPlugin]
+    });
+}
+
+// ── Strength progress chart ───────────────────────────────────────────────────
+let strengthChart = null;
+
+function buildStrengthChart(exName) {
+    const data = strengthData[exName] || [];
+    if (strengthChart) strengthChart.destroy();
+
+    const subtitle = document.getElementById('strength-subtitle');
+    if (!data.length) {
+        subtitle.textContent = 'No weight data logged for this exercise yet.';
+        return;
+    }
+    const maxWeight = Math.max(...data.map(d => d.weight));
+    subtitle.textContent = `${data.length} session${data.length > 1 ? 's' : ''} · peak ${maxWeight} ${weightUnit}`;
+
+    strengthChart = new Chart(document.getElementById('strengthChart'), {
+        type: 'line',
+        data: {
+            labels: data.map(d => d.date),
+            datasets: [{
+                data: data.map(d => d.weight),
+                borderColor: '#1a1a2e',
+                borderWidth: 2,
+                backgroundColor: 'rgba(26,26,46,0.06)',
+                tension: 0.3,
+                fill: true,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                pointBackgroundColor: '#1a1a2e',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    ...tooltipDefaults,
+                    callbacks: {
+                        title: ctx => ctx[0].label,
+                        label: ctx => `${ctx.parsed.y} ${weightUnit}`
+                    }
+                }
+            },
+            scales: {
+                x: cleanGrid.x,
+                y: { ...cleanGrid.y, title: { display: true, text: weightUnit, color: '#adb5bd' } }
+            }
+        },
+        plugins: [flareBandsPlugin]
+    });
+}
+
+const tabBtns = document.querySelectorAll('.ex-tab-btn');
+tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        tabBtns.forEach(b => { b.classList.remove('btn-dark'); b.classList.add('btn-outline-dark'); });
+        btn.classList.add('btn-dark');
+        btn.classList.remove('btn-outline-dark');
+        buildStrengthChart(btn.dataset.ex);
+    });
+});
+if (tabBtns.length) buildStrengthChart(tabBtns[0].dataset.ex);
+
+// ── Weekly volume chart ───────────────────────────────────────────────────────
+if (volumeData.length && document.getElementById('volumeChart')) {
+    new Chart(document.getElementById('volumeChart'), {
+        type: 'bar',
+        data: {
+            labels: volumeData.map(d => d.week),
+            datasets: [
+                {
+                    label: 'Total sets',
+                    data: volumeData.map(d => d.total_sets),
+                    backgroundColor: 'rgba(26,26,46,0.8)',
+                    borderRadius: 5,
+                    borderSkipped: false,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Days trained',
+                    data: volumeData.map(d => d.days_trained),
+                    type: 'line',
+                    borderColor: '#adb5bd',
+                    backgroundColor: 'transparent',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#adb5bd',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    align: 'end',
+                    labels: { boxWidth: 10, padding: 16, color: '#868e96' }
+                },
+                tooltip: { ...tooltipDefaults, displayColors: true }
+            },
+            scales: {
+                x: cleanGrid.x,
+                y: {
+                    ...cleanGrid.y,
+                    title: { display: true, text: 'Sets', color: '#adb5bd' }
+                },
+                y1: {
+                    position: 'right',
+                    border: { display: false },
+                    grid: { display: false },
+                    title: { display: true, text: 'Days', color: '#adb5bd' },
+                    min: 0, max: 7,
+                    ticks: { stepSize: 1, padding: 8 }
+                }
+            }
+        }
+    });
+}
+
+// ── Gut health chart ──────────────────────────────────────────────────────────
+if (gutTimeline.length && document.getElementById('gutChart')) {
+    new Chart(document.getElementById('gutChart'), {
+        type: 'bar',
+        data: {
+            labels: gutTimeline.map(d => d.date),
+            datasets: [
+                {
+                    label: 'Good',
+                    data: gutTimeline.map(d => d.good),
+                    backgroundColor: 'rgba(25,135,84,0.75)',
+                    borderRadius: 3,
+                    borderSkipped: false,
+                },
+                {
+                    label: 'Okay',
+                    data: gutTimeline.map(d => d.okay),
+                    backgroundColor: 'rgba(108,117,125,0.6)',
+                    borderRadius: 3,
+                    borderSkipped: false,
+                },
+                {
+                    label: 'Rough',
+                    data: gutTimeline.map(d => d.rough),
+                    backgroundColor: 'rgba(220,53,69,0.7)',
+                    borderRadius: 3,
+                    borderSkipped: false,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: { ...tooltipDefaults, displayColors: true }
+            },
+            scales: {
+                x: { stacked: true, display: false },
+                y: {
+                    stacked: true,
+                    border: { display: false },
+                    grid: { color: 'rgba(0,0,0,0.04)', drawBorder: false },
+                    ticks: { stepSize: 1, padding: 8 }
+                }
+            }
+        },
+        plugins: [flareBandsPlugin]
+    });
+}
+</script>
+{% endblock %}
